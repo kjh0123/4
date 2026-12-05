@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>리눅스 기말 정리 (5·6·10장)</title>
+<style>
+:root{--bg:#fafaf7;--fg:#222;--mut:#666;--card:#fff;--bd:#ddd;--ac:#9b2c2c;--code:#f0efe9;--hl:#fff3c4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--fg:#e8e6e1;--mut:#9a9a9a;--card:#222426;--bd:#3a3c3f;--ac:#f08a7a;--code:#2c2e31;--hl:#4a4020}}
+:root[data-theme="dark"]{--bg:#17181a;--fg:#e8e6e1;--mut:#9a9a9a;--card:#222426;--bd:#3a3c3f;--ac:#f08a7a;--code:#2c2e31;--hl:#4a4020}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 "Noto Sans KR",system-ui,-apple-system,sans-serif}
+header{padding:20px 16px 8px;max-width:860px;margin:auto}
+h1{font-size:1.5rem;margin:0}
+.sub{color:var(--mut);font-size:.9rem}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);display:flex;gap:6px;padding:8px 16px;max-width:860px;margin:auto;overflow-x:auto;z-index:5}
+nav button{border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:8px 14px;border-radius:20px;cursor:pointer;white-space:nowrap;font:inherit;font-size:.9rem}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{max-width:860px;margin:auto;padding:8px 16px 60px}
+section{display:none}section.on{display:block}
+h2{border-left:5px solid var(--ac);padding-left:10px;margin:28px 0 8px;font-size:1.25rem}
+h3{margin:18px 0 6px;font-size:1.05rem;color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;margin:10px 0}
+code,pre{background:var(--code);border-radius:5px;font-family:ui-monospace,Consolas,monospace;font-size:.88rem}
+code{padding:1px 5px}pre{padding:10px;overflow-x:auto;margin:6px 0}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem;margin:6px 0}
+th,td{border:1px solid var(--bd);padding:5px 8px;text-align:left;vertical-align:top}th{background:var(--code)}
+.key{background:var(--hl);padding:1px 4px;border-radius:3px}
+.warn{border-left:4px solid #d69e2e;background:var(--hl);padding:8px 12px;border-radius:6px;margin:10px 0}
+details{background:var(--card);border:1px solid var(--bd);border-radius:8px;margin:6px 0;padding:6px 12px}
+summary{cursor:pointer;font-weight:600}
+ul{padding-left:20px;margin:4px 0}
+.calc input{font:inherit;width:5em;padding:4px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:5px}
+.calc b{font-family:ui-monospace,monospace;font-size:1.1rem}
+</style></head><body>
+<header><h1>리눅스 기말 정리</h1><div class="sub">5장 접근권한 · 6장 프로세스 · 10장 사용자관리 + 연습문제 정답 (접어두기 → 눌러서 확인)</div></header>
+<nav id="nav">
+<button data-t="c5" class="on">5장 권한</button><button data-t="c6">6장 프로세스</button><button data-t="c10">10장 사용자</button><button data-t="ex">연습문제</button><button data-t="cheat">치트시트</button>
+</nav>
+<main>
+
+<section id="c5" class="on">
+<h2>파일 속성 <code>ls -l</code></h2>
+<pre>-rw-r--r-- 1 root root 223 11월 8 23:13 /etc/hosts
+①종류 ②권한 ③하드링크수 ④소유자 ⑤그룹 ⑥크기(byte) ⑦수정일 ⑧파일명</pre>
+<ul><li>종류: <code>-</code> 일반파일, <code>d</code> 디렉터리 / <code>file</code> 명령으로 종류 확인 / <code>groups [사용자]</code> 소속 그룹</li></ul>
+<h2>권한의 의미</h2>
+<div class="tw"><table><tr><th>권한</th><th>파일</th><th>디렉터리</th></tr>
+<tr><td>r 읽기</td><td>읽기·복사</td><td><code>ls</code> 목록 보기</td></tr>
+<tr><td>w 쓰기</td><td>수정·이동·삭제</td><td>파일 생성·삭제</td></tr>
+<tr><td>x 실행</td><td>실행(스크립트/실행파일)</td><td><code>cd</code> 이동 가능 (없으면 cd 불가)</td></tr></table></div>
+<p>사용자 3카테고리: <b>u</b>(소유자) · <b>g</b>(그룹) · <b>o</b>(기타) / <b>a</b>=전체. 관리자는 카테고리가 아님(시험 단골).</p>
+<h2>기호 모드 <code>chmod [u|g|o|a][+|-|=][rwx] 파일</code></h2>
+<ul><li><code>+</code> 부여, <code>-</code> 제거, <code>=</code> 설정(지정한 것만 남김)</li>
+<li>예: <code>u+w</code> · <code>go-x</code> · <code>a+x</code> · <code>u=rwx</code> · <code>u+x,go+w</code></li>
+<li class="key">여러 개를 쉼표로 이을 때 쉼표 앞뒤에 <b>공백 금지</b> (<code>u+w,g-w</code> ○ / <code>u+w, g-w</code> ✕)</li>
+<li><code>-R</code> : 하위 디렉터리까지 변경</li></ul>
+<h2>숫자 모드</h2>
+<p>r=4, w=2, x=1 → 카테고리별 합 (소유자·그룹·기타 항상 <b>세 자리</b>)</p>
+<div class="tw"><table><tr><th>rwx</th><th>rw-</th><th>r-x</th><th>r--</th><th>-wx</th><th>-w-</th><th>--x</th><th>---</th></tr><tr><td>7</td><td>6</td><td>5</td><td>4</td><td>3</td><td>2</td><td>1</td><td>0</td></tr></table></div>
+<p>자주 나오는 값: 777 rwxrwxrwx · 755 rwxr-xr-x · 666 rw-rw-rw- · 644 rw-r--r-- · 640 rw-r----- · 600 rw------- · 700 rwx------ · 555 r-xr-xr-x · 444 r--r--r-- · 400 r--------</p>
+<div class="card calc"><b>권한 계산기</b> — 숫자 입력: <input id="num" maxlength="3" value="754"> → <b id="sym"></b><br>
+기호 입력: <input id="symin" style="width:9em" value="rwxr-xr--"> → <b id="numout"></b></div>
+<h2>기본 권한 · umask</h2>
+<ul><li>최대 권한: <b>파일 666</b>, <b>디렉터리 777</b> → 여기서 <b>umask를 뺀다</b> (부여하지 않을 권한)</li>
+<li>마스크 022 → 파일 644, 디렉터리 755 (그룹·기타는 읽기만) <span class="sub">※ 2진수 000 010 010</span></li>
+<li>마스크 077 → 600 / 700 · 마스크 027 → 640 / 750 · 마스크 002 → 664 / 775 · 마스크 007 → 660 / 770</li>
+<li><code>umask</code> 값 확인, <code>umask 022</code> 변경, <code>umask -S</code> 문자로 표시</li></ul>
+<div class="warn">파일은 실행권한을 기본으로 안 주므로 666에서 뺀다. 예) umask 022 → 파일 <b>644</b>(666−022). 단순 뺄셈이 아니라 <b>비트 마스킹</b>이라 666−027은 640이지만 홀수 마스크(예: 001)일 때 주의.</div>
+<h2>특수 권한 (4자리 중 맨 앞)</h2>
+<div class="tw"><table><tr><th>이름</th><th>값</th><th>설명</th></tr>
+<tr><td>SetUID</td><td>4</td><td>실행 시 <b>파일 소유자</b> 권한으로 실행. 소유자 x 자리에 <code>s</code> (예 <code>chmod 4755</code>, <code>/usr/bin/passwd</code>). x가 없으면 대문자 <code>S</code></td></tr>
+<tr><td>SetGID</td><td>2</td><td>소유 그룹 권한으로 실행 (<code>2755</code>)</td></tr>
+<tr><td>스티키 비트</td><td>1</td><td>디렉터리에 설정. 누구나 파일 생성 가능, <b>남이 만든 파일은 삭제 불가</b>. 대표 <code>/tmp</code> (<code>drwxrwxrwt</code>)</td></tr></table></div>
+<p>SetUID 명령 예: passwd, su, chage, crontab, mount, umount, newgrp, gpasswd</p>
+<h3>/etc 파일 권한</h3>
+<p>group·passwd = rw-r--r-- / shadow = 권한 거의 없음(root만 열람)</p>
+</section>
+
+<section id="c6">
+<h2>프로세스 개념</h2>
+<ul><li>프로세스 = 실행 중인 프로그램. 부모-자식 관계, 고유 번호 <b>PID</b>, 부모는 <b>PPID</b></li>
+<li><b>데몬</b>: 특정 서비스 제공, 커널이 실행, 대기하다가 요청 오면 동작 (TTY가 <code>?</code>)</li>
+<li><b>고아</b>: 부모가 먼저 종료 → 1번(systemd/init)이 새 부모</li>
+<li><b>좀비(defunct)</b>: 종료했지만 프로세스 테이블에 남음, STAT <code>Z</code></li></ul>
+<h2><code>ps</code> 옵션</h2>
+<div class="tw"><table><tr><th>옵션</th><th>의미</th></tr>
+<tr><td><code>ps</code></td><td>현재 터미널의 내 프로세스</td></tr>
+<tr><td><code>-f</code></td><td>상세 (UID PID <b>PPID</b> C STIME TTY TIME CMD) → PPID 확인</td></tr>
+<tr><td><code>-e</code> / <code>-ef</code></td><td>전체 프로세스 / 상세</td></tr>
+<tr><td><code>-u 사용자</code>, <code>-fu</code></td><td>특정 사용자 것</td></tr>
+<tr><td><code>-p PID</code></td><td>특정 PID</td></tr>
+<tr><td>BSD <code>a</code> <code>u</code> <code>x</code></td><td>a 터미널 프로세스 / u 소유자·CPU·메모리 / x 전체 (<code>ps aux</code>) — 앞에 <code>-</code> 없음</td></tr></table></div>
+<p>STAT: R 실행 · S 대기 · T 정지 · Z 좀비 · s 세션리더 · + 포그라운드 · l 멀티스레드</p>
+<h3>검색</h3>
+<pre>ps -ef | grep bash
+pgrep -x bash            # 정확히 일치하는 PID
+pgrep -l bash            # PID+이름
+ps -fp $(pgrep -x man)   # pgrep 결과를 ps로 상세 출력
+pgrep -u user1 bash</pre>
+<h2>시그널 · 종료</h2>
+<div class="tw"><table><tr><th>시그널</th><th>번호</th><th>설명</th></tr>
+<tr><td>SIGHUP</td><td>1</td><td>터미널 연결 끊김</td></tr><tr><td>SIGINT</td><td>2</td><td>Ctrl+C</td></tr>
+<tr><td>SIGQUIT</td><td>3</td><td>Ctrl+\ (종료+코어덤프)</td></tr>
+<tr><td>SIGKILL</td><td>9</td><td>무시 불가, <b>강제 종료</b></td></tr>
+<tr><td>SIGTERM</td><td>15</td><td><code>kill</code> 기본 시그널 (정리 후 종료)</td></tr></table></div>
+<pre>kill 1001 / kill -9 1001 / kill -15 1001
+kill -l            # 시그널 목록
+pkill man          # 이름으로 같은 이름 전부 종료
+killall man        # 이름으로 종료</pre>
+<div class="warn">다른 사용자(root) 프로세스는 일반 사용자가 kill / kill -9 해도 <b>권한 없음</b>으로 종료 안 됨 → sudo 필요.</div>
+<p><code>pkill</code>이 편한 경우: 같은 명령이 여러 개일 때 한 번에 종료. 주기적 모니터링: <code>top</code>(q 종료, k 종료, M 메모리순, p CPU순) / GNOME 시스템 감시.</p>
+<h2>포그라운드 / 백그라운드 / 작업 제어</h2>
+<div class="tw"><table><tr><th>동작</th><th>명령</th></tr>
+<tr><td>백그라운드 실행</td><td><code>sleep 100 &amp;</code></td></tr>
+<tr><td>작업 목록</td><td><code>jobs</code> (+ 최근, − 그 이전)</td></tr>
+<tr><td>일시 정지</td><td><code>Ctrl+Z</code> (종료 아님, "정지됨")</td></tr>
+<tr><td>백그라운드로 전환</td><td><code>bg %1</code></td></tr>
+<tr><td>포그라운드로 전환</td><td><code>fg</code> / <code>fg %2</code></td></tr>
+<tr><td>종료</td><td>포그라운드 <code>Ctrl+C</code> · 백그라운드 <code>kill %1</code></td></tr>
+<tr><td>로그아웃 후에도 유지</td><td><code>nohup 명령 &amp;</code> (출력은 nohup.out)</td></tr></table></div>
+<p>출력 저장: <code>find / -name passwd &gt; pw.dat 2&gt;&amp;1 &amp;</code> (결과+오류를 pw.dat로)</p>
+<p>※ vi에서 Ctrl+Z로 나오면 vi가 정지된 것! <code>fg</code>로 복귀 후 <code>:q!</code></p>
+<h2>작업 예약</h2>
+<h3>at — 한 번만 실행</h3>
+<pre>at 07:00 pm
+at&gt; /bin/ls -l ~user1 &gt; ~user1/at.out
+at&gt; Ctrl+D            # 입력 종료
+atq (= at -l)         # 목록
+atrm 3 (= at -d 3)    # 삭제</pre>
+<p>시간 형식: <code>at 4pm + 3 days</code> · <code>at 10am Jul 31</code> · <code>at 1am tomorrow</code> · <code>at 10:00am today</code></p>
+<p><b>at 사용 제한</b>: at.allow 있으면 거기 등록된 사용자만 (deny 무시) / allow 없으면 at.deny에 없는 사용자 / 둘 다 없으면 root만 / <span class="key">둘 다 등록되어 있으면 사용 가능(allow 적용)</span>. at.deny 빈 파일 = 모두 허용(초기값)</p>
+<h3>crontab — 반복 실행</h3>
+<pre>분(0-59) 시(0-23) 일(1-31) 월(1-12) 요일(0-6)  명령
+30 23 1 * * /bin/ls -l ~user1 &gt; ~user1/cron.out
+0 0 * * 0  → 매주 일요일 자정</pre>
+<ul><li><code>crontab -e</code> 편집 · <code>-l</code> 목록 · <code>-r</code> 삭제 (저장 위치 /var/spool/cron/crontabs)</li>
+<li>제한: cron.allow 있으면 그 사용자만 / 없고 cron.deny 있으면 deny에 없어야 / 둘 다 없으면 관리자만. 두 파일 모두 등록된 사용자는 allow가 우선 → <b>가능</b></li></ul>
+</section>
+
+<section id="c10">
+<h2>계정 관련 파일</h2>
+<div class="card"><b>/etc/passwd</b> (7항목, 콜론 구분)<br><code>로그인ID : x : UID : GID : 설명 : 홈디렉터리 : 로그인셸</code>
+<ul><li>UID 0=root, 1~999·65534 시스템, <b>일반 사용자는 1000부터</b>. UID가 같으면 같은 사용자로 취급</li><li>GID = <b>기본 그룹</b>(passwd에서 확인)</li></ul></div>
+<div class="card"><b>/etc/shadow</b> (root만 열람) — 암호를 별도 보관하는 이유: passwd는 누구나 읽어서 해킹 위험<br>
+<code>ID : 암호 : 최종변경일 : MIN : MAX : WARNING : INACTIVE : EXPIRE : Flag</code>
+<ul><li>MIN 변경 후 최소 사용기간 · MAX 최대 사용기간 · WARNING 만료 전 경고 일수 · INACTIVE 만료 후 로그인 가능 일수 · EXPIRE 계정 만료일</li><li>암호 앞 <code>!!</code> = 잠김. 패스워드 에이징 정보는 shadow에 저장</li></ul></div>
+<div class="card"><b>/etc/group</b>: <code>그룹명 : x : GID : 그룹멤버(2차그룹)</code> → GID 확인, 2차 그룹 정보<br><b>/etc/gshadow</b>: 그룹명 : 그룹암호 : 관리자 : 멤버<br>
+<b>/etc/login.defs</b>: 계정 설정 기본값 정의 · <b>/etc/default/useradd</b>: useradd 기본값(<code>useradd -D</code>) · <b>/etc/skel</b>: 새 홈 디렉터리에 자동 복사할 공통 파일</div>
+<h2>계정 생성 · 수정 · 삭제</h2>
+<div class="tw"><table><tr><th>useradd 옵션</th><th>의미</th></tr>
+<tr><td>-u</td><td>UID</td></tr><tr><td>-g / -G</td><td>기본 그룹 / 2차 그룹</td></tr><tr><td>-s</td><td>로그인 셸 (<code>/bin/sh</code> 본셸, <code>/bin/bash</code> 배시셸)</td></tr>
+<tr><td>-c</td><td>설명</td></tr><tr><td>-d / -m</td><td>홈 디렉터리 지정 / 생성</td></tr><tr><td>-e</td><td>EXPIRE 계정 만료일</td></tr><tr><td>-f</td><td>INACTIVE</td></tr><tr><td>-o</td><td>UID 중복 허용</td></tr><tr><td>-D</td><td>기본값 확인</td></tr></table></div>
+<p><code>adduser</code>는 대화형. 옵션은 <b>긴 옵션</b>: <code>adduser --uid 1010 han01</code> (<code>-u</code> ✕), <code>--gid</code>, <code>--shell</code>, <code>--gecos</code></p>
+<h3>usermod</h3>
+<pre>usermod -u 1003 user3        # UID (-o 중복)
+usermod -d /home/user41 user4   # 홈 (디렉터리는 안 만들어짐)
+usermod -l user44 user4      # 로그인ID 변경
+usermod -f 7 -e 2018-10-31 user  # INACTIVE, EXPIRE</pre>
+<pre>userdel user44        # 계정만 삭제
+userdel -r user3      # 홈 디렉터리까지 삭제</pre>
+<h3>패스워드 에이징 (useradd/usermod/passwd/chage)</h3>
+<div class="tw"><table><tr><th>항목</th><th>chage</th><th>passwd</th><th>usermod/useradd</th></tr>
+<tr><td>MIN</td><td>-m</td><td>-n</td><td></td></tr><tr><td>MAX</td><td>-M</td><td>-x</td><td></td></tr>
+<tr><td>WARNING</td><td>-W</td><td>-w</td><td></td></tr><tr><td>INACTIVE</td><td>-I</td><td>-i</td><td>-f</td></tr><tr><td>EXPIRE</td><td>-E</td><td></td><td>-e</td></tr></table></div>
+<p><code>chage -l 사용자</code>로 확인. 암호: <code>passwd -l</code> 잠금 · <code>-u</code> 해제 · <code>-d</code> 삭제</p>
+<h2>그룹 관리</h2>
+<pre>groupadd [-g GID] [-o] grp   # 생성 (addgroup --gid)
+groupmod -g 2500 grp         # GID 변경
+groupmod -n newname grp      # 이름 변경
+groupdel grp                 # 삭제
+gpasswd -a user grp          # 멤버 추가
+gpasswd -d user grp          # 멤버 삭제
+gpasswd grp                  # 그룹 암호 설정 / gpasswd -r grp 암호 제거
+newgrp grp                   # 현재 소속 그룹 변경 (비소속 그룹이면 그룹 암호 필요)</pre>
+<h2>사용자 정보 확인</h2>
+<ul><li><b>UID(RUID)</b> = 로그인한 계정 → <code>who am i</code>, <code>who -m</code> / <b>EUID</b> = 현재 명령 수행 주체 → <code>whoami</code>, <code>id</code></li>
+<li>su로 전환하면 UID≠EUID (hong11 로그인 후 su user1 → UID 4500, EUID 1000). SetUID 파일 실행 시 EUID는 파일 소유자</li>
+<li><code>who</code> (-H 제목, -q 수와 이름, -b 부팅시각, -r 런레벨) · <code>w</code> (활동·CPU·로드) · <code>last</code> (로그인 기록) · <code>groups</code></li></ul>
+<h2>root 권한 · 소유자</h2>
+<ul><li><code>su</code> = 모든 권한으로 전환 / <code>sudo</code> = 지정한 명령만. 설정은 <code>/etc/sudoers</code>: <code>user5 ALL=/usr/sbin/useradd,/usr/sbin/usermod</code> (명령은 절대경로, 쉼표 구분). 암호 생략은 <code>NOPASSWD:</code></li>
+<li><code>chown user1 f</code> · <code>chown user1:han01 f</code> (소유자+그룹) · <code>chown -R</code> (하위 포함) · <code>chgrp grp f</code></li></ul>
+<h2>디스크 쿼터</h2>
+<ul><li>용량 또는 파일 수 제한. <b>하드 리미트</b> = 절대 초과 불가 / <b>소프트 리미트</b> = 유예기간(grace) 동안 초과 가능</li>
+<li>순서: quota 설치 → /etc/fstab에 <code>usrquota</code>/<code>grpquota</code> 추가 → 재마운트 → <code>quotacheck</code>(aquota.user/group DB 생성) → <code>quotaon</code>(<code>quotaoff</code>) → <code>edquota -u 사용자</code> → <code>quota</code> 확인 · 복사 <code>edquota -p 원본 대상</code></li>
+<li>초과 시: 불필요한 파일 삭제 또는 관리자에게 쿼터 조정 요청</li></ul>
+</section>
+
+<section id="ex">
+<h2>교재 실습 · 연습문제 정답</h2>
+<p class="sub">객관식은 교재 정답 파일 기준(표시가 깨진 번호는 내용으로 풀이)</p>
+<h3>5장</h3>
+<details><summary>객관식 1~7</summary>1 ④ chmod 664 (그룹 x 없음) · 2 ② <code>ug+w,o-r</code> · 3 ③ 400 · 4 ② 파일 644 / 디렉터리 755 · 5 ③ 관리자 · 6 ④ umask · 7 ① SetUser</details>
+<details><summary>15번 변경 명령 / 16~17번</summary>rwxr-xr-x→r-x------ : <code>chmod u-w,go-rx</code> · rw-r--r--→r--r--r-- : <code>chmod u-w</code> · rw-------→rw-rw-rw- : <code>chmod 666</code> · r--r--r--→r-xr-xr-x : <code>chmod 555</code><br>umask 007 → 파일 rw-rw----, 디렉터리 rwxrwx--- / 변경: <code>umask 007</code></details>
+<details><summary>혼자해보기 (기호 / 숫자)</summary>
+기호: ② <code>chmod a-x</code> ③ <code>chmod go+w</code> ④ <code>chmod go-rw</code> ⑤ <code>chmod u-w</code> ⑥ <code>chmod u-r</code> ⑦ <code>chmod u=rw,go=r</code><br>
+숫자(700 rwx------ 에서 시작): ② 600 ③ 666 ④ 664 ⑤ 644 ⑥ 400 ⑦ 000<br>
+umask: ① 그룹 rw, 기타 없음 → <code>umask 006</code> ② <code>touch mask2.txt; mkdir tmp; ls -l</code> ③ <code>umask 002</code></details>
+<h3>6장</h3>
+<details><summary>객관식 1~7</summary>1 ④ ps -f · 2 ④ ps -pu han1 · 3 ① fg %2 · 4 ② 30 14 30 12 * (분 시 일 월 요일) · 5 (프로세스 설명 중 틀린 것) · 6 ② &amp; · 7 ④ (cron 파일은 at과 무관)</details>
+<details><summary>서술형 핵심</summary>
+08 일반=사용자가 실행·끝나면 종료 / 데몬=커널이 실행, 서비스 위해 대기 · 09 15701→15710(-bash)→15721(sh)→15761(vi)<br>
+10 <code>ps -ef | grep guest</code>, <code>ps -fu guest</code> · 11 <code>kill -9 5000</code> · 13 같은 이름 여러 개를 한 번에 종료 · 14 Ctrl+Z → <code>bg</code> · 15 <code>fg %1</code> · 16 <code>kill %3</code> · 17 <code>nohup find / -name test &amp;</code> · 18 at 한 번 / crontab 반복 · 19 가능(allow 적용)<br>
+20 <code>at 12:00 pm Dec 31</code> → <code>at&gt; ps -u user01</code> → Ctrl+D<br>
+21 <code>0 24 * * 0 /usr/bin/ps -u user01 &gt; ~user01/ps.out</code> (자정은 0 0 도 가능)<br>
+22 <code>atrm 8</code>, <code>at -d 9</code></details>
+<details><summary>혼자해보기 (프로세스 / 작업)</summary>
+① <code>ps -ef | grep cron</code> (UID·TTY 표시) ② root 프로세스는 <code>kill PID</code> 안 됨 → 일반 사용자는 <b>권한 없음</b> ③ <code>kill -9 PID</code>도 마찬가지(권한 문제, sudo 필요)<br>
+작업: ① <code>sleep 100 &amp;</code> 두 번 ② <code>jobs</code> ③ <code>kill %1</code> ④ <code>fg %2</code> (또는 bg) ⑤ <code>Ctrl+C</code> 또는 <code>kill -9</code><br>
+<span class="sub">필기 메모: pkill man 실습은 가상터미널 2개(pts/1, pts/2)에서 각각 man 실행 후 확인</span></details>
+<h3>10장</h3>
+<details><summary>객관식 1~7</summary>1 ③ userdel · 2 ④ <code>adduser --uid 1010 han01</code> · 3 ③ passwd -l · 4 ② edquota -u han01 · 5 ④ <code>useradd -s /bin/sh han01</code> · 6 ③ chage -M 200 · 7 ③ UID han01, EUID han02</details>
+<details><summary>서술형 핵심 (14~30)</summary>
+14 <code>useradd -m -d /home/hong01 -u 3500 -G 1000 -s /bin/bash -c "Ch9-Ex6" -e 12-31 -f 5 hong01</code> (-e는 YYYY-MM-DD)<br>
+15 <code>usermod -u 4500 hong01</code> · 16 <code>usermod -l hong11 hong01</code> · 17 <code>chage -M 30 -m 3 hong11</code> (passwd -x 30 -n 3)<br>
+18 -r = 홈 디렉터리까지 삭제 · 19 UID/GID 중복(-o): usermod, groupadd, groupmod (useradd도 -o 가능)<br>
+20 INACTIVE: chage -I, usermod -f, useradd -f / EXPIRE: chage -E, usermod -e, useradd -e<br>
+22 <code>passwd -l hong11</code> · 23 그룹 암호: newgrp로 비소속 그룹 변경 시 필요 · 24 <code>gpasswd -a user1 hong01</code><br>
+26 <code>who -q</code> · 27 /etc/sudoers: <code>hong11 ALL=/sbin/userdel</code> · 28 <code>chown user1:han01 abc.txt</code> · 29 <code>edquota -p qtest1 hong11</code></details>
+<details><summary>계정 연습문제 (test01~03, han01~02)</summary>
+<pre>useradd -s /bin/sh -u 2100 -G 3 -c "test01 user" test01
+useradd -s /bin/bash -u 2200 -G 4 -c "test02 user" test02
+adduser --shell /bin/bash --uid 2300 --gecos "test03 user" test03
+chage -m 4 -M 200 -W 10 -I 5 -E 2018-12-31 test01
+
+# han 실습 (본셸 han01 UID1500 그룹1000, 배시 han02 UID1501 그룹1001)
+grep han /etc/passwd
+usermod -l han11 han01 ; usermod -u 1600 han02
+usermod -f 7 -e 2018-10-31 han02 ; passwd -n 3 -x 150 -w 5 han02
+chage -l han02
+userdel -r han11 ; userdel -r han02</pre></details>
+<details><summary>그룹 연습문제 (grp01, grp02)</summary>
+<pre>groupadd grp01 ; groupadd grp02 ; grep grp /etc/group
+groupmod -g 3100 grp02
+groupmod -n grp22 grp02
+gpasswd -a user1 grp01 ; gpasswd -a user2 grp22
+gpasswd grp22                # 암호 1234 입력
+newgrp grp22                 # user1 소속 변경 (비소속이면 암호 물어봄)
+newgrp user1                 # 원래 그룹으로
+groupdel grp01 ; groupdel grp22   # grp02는 이미 grp22로 이름 변경됨</pre>
+혼자해보기(grphan): <code>groupadd grphan</code> → <code>groupmod -n grpbook grphan</code> → <code>gpasswd -a user1 grpbook</code>, <code>-a user2</code> → <code>gpasswd grpbook</code> → <code>gpasswd -d user2 grpbook</code> → <code>newgrp grpbook</code> → <code>groupdel grpbook</code> (삭제 전 기본 그룹으로 쓰는 사용자 없어야 함)</details>
+</section>
+
+<section id="cheat">
+<h2>시험 직전 치트시트</h2>
+<div class="tw"><table><tr><th>상황</th><th>정답</th></tr>
+<tr><td>PPID 확인</td><td>ps -f</td></tr><tr><td>백그라운드 실행 문자</td><td>&amp;</td></tr><tr><td>강제 종료</td><td>kill -9 PID</td></tr>
+<tr><td>작업 → 포그라운드 / 백그라운드</td><td>fg %n / bg %n (먼저 Ctrl+Z)</td></tr>
+<tr><td>로그아웃 후에도 실행</td><td>nohup 명령 &amp;</td></tr><tr><td>cron 필드 순서</td><td>분 시 일 월 요일</td></tr>
+<tr><td>기본 권한 명령</td><td>umask (파일 666, 디렉터리 777 기준)</td></tr>
+<tr><td>특수권한 4/2/1</td><td>SetUID / SetGID / 스티키</td></tr>
+<tr><td>UID 일반 시작</td><td>1000</td></tr><tr><td>UID / EUID 확인</td><td>who am i / whoami, id</td></tr>
+<tr><td>계정 삭제(홈 포함)</td><td>userdel -r</td></tr><tr><td>암호 잠금/해제</td><td>passwd -l / -u</td></tr>
+<tr><td>패스워드 에이징 확인</td><td>chage -l</td></tr><tr><td>그룹 멤버 추가/삭제</td><td>gpasswd -a / -d</td></tr>
+<tr><td>그룹 이름/GID 변경</td><td>groupmod -n / -g</td></tr><tr><td>소유자:그룹 변경</td><td>chown user:grp file</td></tr>
+<tr><td>쿼터 할당 / 복사</td><td>edquota -u / edquota -p</td></tr></table></div>
+</section>
+</main>
+<script>
+(function(){
+var btns=document.querySelectorAll('#nav button'),secs=document.querySelectorAll('section');
+function show(id){secs.forEach(function(s){s.classList.toggle('on',s.id===id)});btns.forEach(function(b){b.classList.toggle('on',b.dataset.t===id)});window.scrollTo(0,0)}
+btns.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.t);try{location.hash=b.dataset.t}catch(e){}})});
+var h=(location.hash||'').slice(1);if(h&&document.getElementById(h)&&document.querySelector('#nav [data-t="'+h+'"]'))show(h);
+function n2s(n){if(!/^[0-7]{3}$/.test(n))return '(0~7 세 자리)';return n.split('').map(function(d){d=+d;return (d&4?'r':'-')+(d&2?'w':'-')+(d&1?'x':'-')}).join('')}
+function s2n(s){if(!/^[r-][w-][x-][r-][w-][x-][r-][w-][x-]$/.test(s))return '(rwx 9글자)';var o='';for(var i=0;i<9;i+=3){o+=(s[i]=='r'?4:0)+(s[i+1]=='w'?2:0)+(s[i+2]=='x'?1:0)}return o}
+var a=document.getElementById('num'),b=document.getElementById('symin');
+function up(){document.getElementById('sym').textContent=n2s(a.value.trim());document.getElementById('numout').textContent=s2n(b.value.trim())}
+a.addEventListener('input',up);b.addEventListener('input',up);up();
+})();
+</script>
+</body></html>
